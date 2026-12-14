@@ -10,8 +10,8 @@ The Claude Code plugin and marketplace for [Vantage Tokenomics](https://docs.van
 
 Claude Code already sends token usage and cost to Vantage over OpenTelemetry. This plugin adds the context that ties that spend to work:
 
-- Downloads your organization's [Classifier](https://docs.vantage.sh/vantage_tokenomics#classifier) from Vantage at the start of each session.
-- Asks Claude to tag each turn using the Classifier, for example, with a purpose or feature.
+- Downloads your organization's [classifier](https://docs.vantage.sh/vantage_tokenomics#classifier) from Vantage at the start of each session.
+- Asks Claude to tag each turn using the classifier, for example, with a purpose or feature.
 - Captures the Git repository, branch, and commit for each turn.
 - If the [GitHub CLI](https://cli.github.com/) is installed and signed in, looks up the GitHub pull request for the branch with the developer's existing `gh` login.
 - Sends these attribution records to Vantage in the background, retrying later if a send fails.
