@@ -8,7 +8,7 @@ from .diagnostics import report_error
 from .endpoints import (
     NoRedirect,
     classifier_endpoint,
-    classifier_token,
+    ingest_token,
 )
 from .runtime import (
     SetupError,
@@ -64,7 +64,7 @@ def classifier_snapshot_path(home, state):
     return path
 
 def classifier_state(home):
-    token = classifier_token()
+    token = ingest_token()
     if token:
         try:
             identity = classifier_identity(token, classifier_endpoint())
@@ -77,7 +77,7 @@ def classifier_state(home):
     return None
 
 def refresh_classifier(home):
-    token = classifier_token()
+    token = ingest_token()
     if not token:
         return
     cache = None

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from . import hooks
 
-CLASSIFIER_TOKEN = "vntg_cr_example.test.signature"
+INGEST_TOKEN = "vntg_ti_example.test.signature"
 
 class McpLauncherCheckTest(unittest.TestCase):
     def setUp(self):
@@ -15,9 +15,8 @@ class McpLauncherCheckTest(unittest.TestCase):
         self.home = Path(temporary.name)
         self.git_bash = self.home / "bash.exe"
         self.git_bash.touch()
-        environment = patch.dict(os.environ, {"VANTAGE_CLASSIFIER_TOKEN": CLASSIFIER_TOKEN})
+        environment = patch.dict(os.environ, {"VANTAGE_CLAUDE_INGEST_TOKEN": INGEST_TOKEN})
         environment.start()
-        os.environ.pop("VANTAGE_CLAUDE_INGEST_TOKEN", None)
         self.addCleanup(environment.stop)
         os.environ.pop(hooks.GIT_BASH_PATH_ENV, None)
         report = patch("src.hooks.report_error")
@@ -47,7 +46,7 @@ class McpLauncherCheckTest(unittest.TestCase):
     def test_other_platforms_and_deployments_without_a_classifier_are_quiet(self):
         self.check(platform="darwin", sys_platform="darwin")
         self.check(platform="linux", sys_platform="linux")
-        del os.environ["VANTAGE_CLASSIFIER_TOKEN"]
+        del os.environ["VANTAGE_CLAUDE_INGEST_TOKEN"]
         self.check()
         self.report_error.assert_not_called()
 

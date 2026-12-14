@@ -50,6 +50,3 @@ def _configured_token(variable, prefix):
 
 def ingest_token():
     return _configured_token("VANTAGE_CLAUDE_INGEST_TOKEN", "vntg_ti_")
-
-def classifier_token():
-    return ingest_token() or _configured_token("VANTAGE_CLASSIFIER_TOKEN", "vntg_cr_")
