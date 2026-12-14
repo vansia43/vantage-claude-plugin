@@ -11,10 +11,12 @@ The Claude Code plugin and marketplace for [Vantage Tokenomics](https://docs.van
 Claude Code already sends token usage and cost to Vantage over OpenTelemetry. This plugin adds the context that ties that spend to work:
 
 - Downloads your organization's [Classifier](https://docs.vantage.sh/vantage_tokenomics#classifier) from Vantage at the start of each session.
-- Has Claude tag each turn using the Classifier, for example, with a purpose or feature.
-- Records the Git repository, branch, and commit for each turn.
+- Asks Claude to tag each turn using the Classifier, for example, with a purpose or feature.
+- Captures the Git repository, branch, and commit for each turn.
 - If the [GitHub CLI](https://cli.github.com/) is installed and signed in, looks up the GitHub pull request for the branch with the developer's existing `gh` login.
 - Sends these attribution records to Vantage in the background, retrying later if a send fails.
+
+Set `VANTAGE_CLAUDE_INGEST_TOKEN` in Claude Code’s managed settings to fetch the classifier and send attribution.
 
 If the classifier does not set a ticket ID, the plugin uses the ticket ID from the Git branch name
 when the branch contains exactly one distinct ID, such as `VAN-1234`.
@@ -29,7 +31,7 @@ Follow [Set Up Tokenomics for Claude Code](https://docs.vantage.sh/tokenomics_cl
 
 ## Runtime dependencies
 
-The plugin under `./src` uses only the Python standard library (`Python >= 3.8` with `sqlite3`, zero third-party packages). `pyproject.toml` and `uv.lock` at the repository root declare development tooling only and are not copied into plugin installs.
+The plugin uses only the Python standard library (`Python >= 3.8` with `sqlite3`, zero third-party packages). `pyproject.toml` and `uv.lock` at the repository root declare development tooling only and are not copied into plugin installs.
 
 ## Windows
 
@@ -62,7 +64,7 @@ classified. Claude Code does not export this variable when it detects Git Bash o
 ## Development
 
 ```sh
-bin/test
+uv run --locked pytest
 uv run --locked ruff check .
 ```
 

@@ -6,11 +6,9 @@ import urllib.request
 
 from .diagnostics import report_error
 from .endpoints import (
-    CLASSIFIER_TOKEN_PREFIX,
     NoRedirect,
     classifier_endpoint,
-    classifier_token,
-    is_valid_token,
+    ingest_token,
 )
 from .runtime import (
     SetupError,
@@ -66,8 +64,8 @@ def classifier_snapshot_path(home, state):
     return path
 
 def classifier_state(home):
-    token = classifier_token()
-    if is_valid_token(token, CLASSIFIER_TOKEN_PREFIX):
+    token = ingest_token()
+    if token:
         try:
             identity = classifier_identity(token, classifier_endpoint())
             cache = read_json(classifier_cache_path(home, identity))
@@ -79,8 +77,8 @@ def classifier_state(home):
     return None
 
 def refresh_classifier(home):
-    token = classifier_token()
-    if not is_valid_token(token, CLASSIFIER_TOKEN_PREFIX):
+    token = ingest_token()
+    if not token:
         return
     cache = None
     try:

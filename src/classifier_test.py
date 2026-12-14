@@ -8,25 +8,29 @@ import pytest
 from .classifier import VantageHTTPError, classifier_state, get_json, refresh_classifier
 from .endpoints import (
     CLASSIFIER_ENDPOINT_ENV,
-    CLASSIFIER_TOKEN_ENV,
     DEFAULT_CLASSIFIER_ENDPOINT,
 )
 from .runtime import SetupError
 
 
+@pytest.fixture(autouse=True)
+def suppress_diagnostics():
+    with patch("src.classifier.report_error"):
+        yield
+
 def test_classifier_is_unavailable_on_missing_token_invalid_token_and_fetch_failure(tmp_path, monkeypatch):
-    monkeypatch.delenv(CLASSIFIER_TOKEN_ENV, raising=False)
+    monkeypatch.delenv("VANTAGE_CLAUDE_INGEST_TOKEN", raising=False)
     monkeypatch.delenv(CLASSIFIER_ENDPOINT_ENV, raising=False)
     assert classifier_state(tmp_path) is None
-    monkeypatch.setenv(CLASSIFIER_TOKEN_ENV, "invalid")
+    monkeypatch.setenv("VANTAGE_CLAUDE_INGEST_TOKEN", "invalid")
     with patch("src.classifier.get_json", return_value={"classifier_markdown": "# Classifier"}) as fetch:
         refresh_classifier(tmp_path)
         fetch.assert_not_called()
         assert classifier_state(tmp_path) is None
 
         staging = "https://api.staging.vantage.sh/plugins/classifier"
-        token = "vntg_cr_example.test.signature"
-        monkeypatch.setenv(CLASSIFIER_TOKEN_ENV, token)
+        token = "vntg_ti_example.test.signature"
+        monkeypatch.setenv("VANTAGE_CLAUDE_INGEST_TOKEN", token)
         monkeypatch.setenv(CLASSIFIER_ENDPOINT_ENV, staging)
         refresh_classifier(tmp_path)
         fetch.assert_called_once_with(staging, token)
@@ -38,10 +42,28 @@ def test_classifier_is_unavailable_on_missing_token_invalid_token_and_fetch_fail
         refresh_classifier(tmp_path)
         assert classifier_state(tmp_path) is None
 
+@pytest.mark.parametrize("replacement", [None, "invalid", "vntg_ti_other.test.signature"])
+def test_classifier_cache_is_unavailable_after_ingest_token_changes(tmp_path, monkeypatch, replacement):
+    monkeypatch.delenv(CLASSIFIER_ENDPOINT_ENV, raising=False)
+    monkeypatch.setenv("VANTAGE_CLAUDE_INGEST_TOKEN", "vntg_ti_example.test.signature")
+    with patch("src.classifier.get_json", return_value={"classifier_markdown": "# Classifier"}):
+        refresh_classifier(tmp_path)
+    assert classifier_state(tmp_path)["markdown"] == "# Classifier"
+
+    if replacement is None:
+        monkeypatch.delenv("VANTAGE_CLAUDE_INGEST_TOKEN")
+    else:
+        monkeypatch.setenv("VANTAGE_CLAUDE_INGEST_TOKEN", replacement)
+    assert classifier_state(tmp_path) is None
+    if replacement in (None, "invalid"):
+        with patch("src.classifier.get_json") as fetch:
+            refresh_classifier(tmp_path)
+        fetch.assert_not_called()
+
 def test_concurrent_endpoints_keep_separate_classifier_caches(tmp_path, monkeypatch):
     staging = "https://api.staging.vantage.sh/plugins/classifier"
-    token = "vntg_cr_example.test.signature"
-    monkeypatch.setenv(CLASSIFIER_TOKEN_ENV, token)
+    token = "vntg_ti_example.test.signature"
+    monkeypatch.setenv("VANTAGE_CLAUDE_INGEST_TOKEN", token)
 
     monkeypatch.setenv(CLASSIFIER_ENDPOINT_ENV, DEFAULT_CLASSIFIER_ENDPOINT)
     with patch("src.classifier.get_json", return_value={"classifier_markdown": "# Production"}):
