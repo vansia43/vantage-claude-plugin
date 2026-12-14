@@ -22,7 +22,6 @@ from .otel import ExportRejected, ExportUnavailable
 ROOT = Path(__file__).resolve().parents[1]
 
 TOKEN = "vntg_ti_test.diagnostics.signature"
-CLASSIFIER_TOKEN = "vntg_cr_test.classifier.signature"
 
 class FakeResponse:
     def __init__(self, status=200, body=b"{}"):
@@ -48,7 +47,6 @@ class DiagnosticsTest(unittest.TestCase):
         self.addCleanup(env.stop)
         os.environ.pop("VANTAGE_CLAUDE_INGEST_TOKEN", None)
         os.environ.pop(INGEST_ENDPOINT_ENV, None)
-        os.environ.pop("VANTAGE_CLASSIFIER_TOKEN", None)
 
     def test_report_error_skips_without_valid_ingest_token(self):
         with patch("src.diagnostics.start_background") as start:
@@ -138,7 +136,7 @@ class DiagnosticsTest(unittest.TestCase):
             self.assertFalse(diagnostics.report_error(self.home, "local_state_error", "attribution"))
 
     def test_refresh_classifier_reports_http_failure(self):
-        with patch.dict(os.environ, {"VANTAGE_CLASSIFIER_TOKEN": CLASSIFIER_TOKEN}), patch(
+        with patch.dict(os.environ, {"VANTAGE_CLAUDE_INGEST_TOKEN": TOKEN}), patch(
             "src.classifier.get_json", side_effect=VantageHTTPError(503)
         ), patch("src.classifier.report_error") as report:
             refresh_classifier(self.home)

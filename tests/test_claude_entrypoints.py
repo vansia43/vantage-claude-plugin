@@ -19,7 +19,7 @@ from src.hooks import hook
 from src.runtime import SetupError
 
 ROOT = Path(__file__).resolve().parents[1]
-CLASSIFIER_TOKEN = "vntg_cr_example.test.signature"
+INGEST_TOKEN = "vntg_ti_example.test.signature"
 
 def expand_manifest_value(value):
     """Expand ${VAR} and ${VAR:-default} the way Claude Code does for .mcp.json."""
@@ -35,11 +35,15 @@ class ClaudeEntrypointTest(unittest.TestCase):
         isolated_env = patch.dict(os.environ)
         isolated_env.start()
         self.addCleanup(isolated_env.stop)
-        for key in ("VANTAGE_CLAUDE_INGEST_TOKEN", "VANTAGE_CLASSIFIER_TOKEN", CLASSIFIER_ENDPOINT_ENV, INGEST_ENDPOINT_ENV):
+        for key in ("VANTAGE_CLAUDE_INGEST_TOKEN", CLASSIFIER_ENDPOINT_ENV, INGEST_ENDPOINT_ENV):
             os.environ.pop(key, None)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.home = Path(self.temporary.name)
+        for target in ("src.hooks.start_sender", "src.classifier.report_error"):
+            mocked = patch(target)
+            mocked.start()
+            self.addCleanup(mocked.stop)
 
     @unittest.skipIf(os.name == "nt", "POSIX shell hook manifest")
     def test_declared_hooks_fail_open_for_invalid_input_and_unavailable_state(self):
@@ -94,20 +98,19 @@ class ClaudeEntrypointTest(unittest.TestCase):
         return [json.loads(line) for line in response.stdout.splitlines()]
 
     def enable_classifier(self):
-        os.environ["VANTAGE_CLASSIFIER_TOKEN"] = CLASSIFIER_TOKEN
+        os.environ["VANTAGE_CLAUDE_INGEST_TOKEN"] = INGEST_TOKEN
         with patch("src.classifier.get_json", return_value={"classifier_markdown": "# Managed classifier"}):
             refresh_classifier(self.home)
 
     @patch("src.classifier.get_json", return_value={"classifier_markdown": "# Managed classifier"})
     def test_managed_classifier_connects_on_session_start_without_storing_the_token(self, fetch):
-        with patch.dict(os.environ, {"VANTAGE_CLASSIFIER_TOKEN": CLASSIFIER_TOKEN}):
+        with patch.dict(os.environ, {"VANTAGE_CLAUDE_INGEST_TOKEN": INGEST_TOKEN}):
             self.assertIsNone(hook(self.home, {"hook_event_name": "SessionStart"}))
-            fetch.assert_called_once_with(DEFAULT_CLASSIFIER_ENDPOINT, CLASSIFIER_TOKEN)
+            fetch.assert_called_once_with(DEFAULT_CLASSIFIER_ENDPOINT, INGEST_TOKEN)
             caches = list((self.home / "vantage").glob("classifier-*.json"))
             self.assertEqual(len(caches), 1)
             cache = caches[0]
-            self.assertFalse((cache.parent / "classifier-token").exists())
-            self.assertNotIn(CLASSIFIER_TOKEN, cache.read_text())
+            self.assertNotIn(INGEST_TOKEN, cache.read_text())
             prompt_id = "550e8400-e29b-41d4-a716-446655440000"
             hook(self.home, {
                 "hook_event_name": "UserPromptSubmit", "session_id": "managed-session",
@@ -129,7 +132,7 @@ class ClaudeEntrypointTest(unittest.TestCase):
             response, = self.call_mcp(request)
             result = response["result"]
             self.assertEqual(result["content"][0]["text"], "Turn attribution saved locally.")
-            self.assertNotIn(CLASSIFIER_TOKEN, json.dumps(response))
+            self.assertNotIn(INGEST_TOKEN, json.dumps(response))
 
         self.assertIsNone(classifier_state(self.home))
         self.assertFalse((self.home / "settings.json").exists())
@@ -144,7 +147,7 @@ class ClaudeEntrypointTest(unittest.TestCase):
         }
         other_session = {"hook_event_name": "SessionStart", "session_id": "other-session"}
         managed_rules = "# Original managed classifier"
-        with patch.dict(os.environ, {"VANTAGE_CLASSIFIER_TOKEN": CLASSIFIER_TOKEN}):
+        with patch.dict(os.environ, {"VANTAGE_CLAUDE_INGEST_TOKEN": INGEST_TOKEN}):
             fetch.return_value = {"classifier_markdown": managed_rules}
             hook(self.home, other_session)
             output = hook(self.home, payload)

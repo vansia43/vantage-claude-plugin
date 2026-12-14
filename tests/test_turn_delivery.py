@@ -63,7 +63,6 @@ class TurnDeliveryTest(unittest.TestCase):
         os.environ["VANTAGE_CLAUDE_INGEST_TOKEN"] = TOKEN
         os.environ[INGEST_ENDPOINT_ENV] = f"http://127.0.0.1:{self.receiver.server_port}/v1/logs"
         os.environ["VANTAGE_CLASSIFIER_ENDPOINT"] = f"http://127.0.0.1:{self.receiver.server_port}/plugins/classifier"
-        os.environ.pop("VANTAGE_CLASSIFIER_TOKEN", None)
         report = patch("src.sender.report_error")
         self.report_error = report.start()
         self.addCleanup(report.stop)
@@ -217,7 +216,6 @@ class TurnDeliveryTest(unittest.TestCase):
             hook(self.home, {**reference, "hook_event_name": "Stop"})
 
         with patch.dict(os.environ, {
-            "VANTAGE_CLASSIFIER_TOKEN": "vntg_cr_legacy.local.signature",
             "VANTAGE_CLAUDE_INGEST_TOKEN": f" {TOKEN} ",
         }):
             hook(self.home, {"hook_event_name": "SessionStart", "session_id": "next-session"})

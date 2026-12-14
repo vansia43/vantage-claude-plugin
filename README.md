@@ -2,7 +2,7 @@
 
 The Vantage plugin classifies Claude Code turns using your organization's classifier and sends attribution data to Vantage.
 
-Set `VANTAGE_CLAUDE_INGEST_TOKEN` in Claude Code’s managed settings to fetch the classifier and send attribution. Existing setups can still fetch the classifier with `VANTAGE_CLASSIFIER_TOKEN` when no valid ingest token is configured.
+Set `VANTAGE_CLAUDE_INGEST_TOKEN` in Claude Code’s managed settings to fetch the classifier and send attribution.
 
 If the classifier does not set a ticket ID, the plugin uses the ticket ID from the Git branch name
 when the branch contains exactly one distinct ID, such as `VAN-1234`.
